@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Video Grabber</title>
+<style>
+  :root {
+    --bg: #100d1c; --panel: #18132b; --panel2: #1f1938; --line: #2e2652;
+    --accent: #8b5cf6; --accent2: #a78bfa; --text: #ece9f8; --muted: #9a93bb;
+    --ok: #34d399; --err: #f87171; --warn: #fbbf24; --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { overflow: hidden; background: var(--bg); }
+  body {
+    width: 420px; max-height: 600px; overflow-y: auto; margin: 0;
+    font: 13px/1.4 system-ui, "Segoe UI", sans-serif; color: var(--text); background: var(--bg);
+    scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+  }
+  svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---- encabezado fijo ---- */
+  header {
+    position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+    background: linear-gradient(135deg, #2a1d57, #17112d); border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+  .brand svg { width: 20px; height: 20px; color: var(--accent2); }
+  h1 { font-size: 14px; font-weight: 700; margin: 0; letter-spacing: .2px; }
+  .pill { display: flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; background: rgba(0,0,0,.3); font-size: 11px; color: var(--muted); white-space: nowrap; }
+  #dot { width: 8px; height: 8px; border-radius: 50%; background: #777; }
+  #dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); } #dot.off { background: var(--err); }
+  .icon { background: transparent; color: var(--muted); padding: 5px; border-radius: 8px; margin: 0; border: 0; display: flex; }
+  .icon:hover, .icon.active { background: rgba(255,255,255,.08); color: var(--text); }
+
+  /* ---- ajustes ---- */
+  #settings { padding: 12px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row.between { justify-content: space-between; }
+  .small { font-size: 11px; color: var(--muted); }
+  .switch { position: relative; width: 36px; height: 20px; flex: none; }
+  .switch input { opacity: 0; width: 100%; height: 100%; margin: 0; position: absolute; cursor: pointer; z-index: 1; }
+  .switch span { position: absolute; inset: 0; background: #3a3260; border-radius: 999px; transition: .2s; }
+  .switch span::after { content: ""; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: .2s; }
+  .switch input:checked + span { background: var(--accent); }
+  .switch input:checked + span::after { transform: translateX(16px); }
+
+  /* ---- secciones ---- */
+  section { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  h2 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--accent2); margin: 0 0 8px; }
+  input[type=text], select {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+    padding: 8px 10px; font: inherit; outline: none; min-width: 0;
+  }
+  input[type=text]:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(139,92,246,.25); }
+  .row input[type=text] { flex: 1; }
+  button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-weight: 600;
+    background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+    padding: 7px 12px; cursor: pointer; transition: .15s; margin-right: 6px;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: linear-gradient(135deg, #8b5cf6, #6d3df0); border-color: transparent; color: #fff; }
+  button.primary:hover { filter: brightness(1.12); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.xs { padding: 4px 9px; font-size: 12px; font-weight: 500; }
+
+  /* ---- tarjeta con miniatura ---- */
+  .card { display: flex; gap: 10px; padding: 8px; margin-bottom: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+  .thumb { width: 128px; height: 72px; flex: none; border-radius: 8px; object-fit: cover; background: #0c0a17; }
+  .thumb.ph { display: flex; align-items: center; justify-content: center; color: var(--muted); }
+  .thumb.ph svg { width: 24px; height: 24px; opacity: .6; }
+  .card .t { font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+  .card .s { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .card > div:last-child { min-width: 0; }
+
+  /* ---- mensajes ---- */
+  .muted { color: var(--muted); font-size: 12px; }
+  .ok { color: var(--ok); font-size: 12px; margin-top: 6px; }
+  .err { color: var(--err); font-size: 12px; margin-top: 6px; line-height: 1.4; }
+  .warn { background: #3b2a12; color: var(--warn); padding: 8px 14px; font-size: 12px; line-height: 1.45; }
+  .err + .warn, .job .warn { border-radius: 8px; margin-top: 6px; }
+
+  /* ---- descargas y detectados ---- */
+  .job, .item { padding: 10px; margin-bottom: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+  .job:last-child, .item:last-child { margin-bottom: 0; }
+  .title { font-weight: 600; margin-bottom: 6px; word-break: break-word; }
+  .meta { color: var(--accent2); font-weight: 600; margin-bottom: 4px; }
+  .url { color: var(--muted); font-size: 11px; word-break: break-all; margin-bottom: 8px; max-height: 30px; overflow: hidden; }
+  progress { width: 100%; height: 6px; appearance: none; border: 0; border-radius: 99px; overflow: hidden; background: #2a2248; margin-bottom: 6px; }
+  progress::-webkit-progress-bar { background: #2a2248; }
+  progress::-webkit-progress-value { background: linear-gradient(90deg, #8b5cf6, #c4b5fd); transition: width .3s; }
+
+  /* ---- pie fijo: carpeta de descargas ---- */
+  footer {
+    position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 9px 14px;
+    background: #130f24; border-top: 1px solid var(--line); cursor: pointer; color: var(--text);
+    justify-content: center; font-size: 12px; font-weight: 600;
+  }
+  footer:hover { background: #1a1432; }
+  footer svg { color: var(--accent2); }
+  footer.off { cursor: default; color: var(--muted); } footer.off svg { color: var(--muted); }
+  #folderPath { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+  footer .small { flex: none; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+      <h1>Video Grabber</h1>
+    </div>
+    <div class="pill"><span id="helperTxt">…</span><span id="dot"></span></div>
+    <button class="icon" id="gear" title="Ajustes" aria-label="Ajustes">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <div id="settings" hidden>
+    <div class="row between">
+      <div>
+        <div style="font-weight:600">Guardar registros (diagnóstico)</div>
+        <div class="small">Archivos .log en la carpeta helper. Apagado por defecto.</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="logsToggle"><span></span></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="xs" id="testBtn">Probar ayudante</button>
+      <span class="small" id="testOut"></span>
+    </div>
+    <div class="small" id="verInfo" style="margin-top:8px"></div>
+  </div>
+
+  <div id="warn" class="warn" hidden></div>
+
+  <section>
+    <h2>Descargar por link</h2>
+    <div class="row">
+      <input type="text" id="link" placeholder="Pegá el link (YouTube, TikTok, Instagram, X, Twitch, Kick, VK…)">
+      <button class="primary" id="go" style="margin:0">Bajar</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <span class="muted">Calidad</span>
+      <select id="quality">
+        <option value="best">Máxima disponible</option>
+        <option value="2160">Hasta 4K</option>
+        <option value="1440">Hasta 1440p</option>
+        <option value="1080">Hasta 1080p</option>
+        <option value="720">Hasta 720p</option>
+        <option value="480">Hasta 480p</option>
+        <option value="audio">Solo audio (original)</option>
+      </select>
+    </div>
+    <div id="linkPrev" style="margin-top:10px"></div>
+    <div id="linkMsg"></div>
+  </section>
+
+  <section id="pageSec" hidden>
+    <h2>Esta página</h2>
+    <div id="pagePrev"></div>
+    <button class="primary" id="pageGo">Descargar este video</button>
+    <div id="pageMsg"></div>
+  </section>
+
+  <section id="jobsSec" hidden>
+    <h2>Descargas</h2>
+    <div id="jobs"></div>
+  </section>
+
+  <section>
+    <h2>Otros videos detectados</h2>
+    <div id="detected"></div>
+  </section>
+
+  <footer id="folder" title="">
+    <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    <!-- <span id="folderPath"></span> -->
+    <span class="small" id="folderHint">Abrir ubicación de la carpeta</span>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

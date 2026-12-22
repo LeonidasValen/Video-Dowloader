@@ -1,0 +1,9 @@
+{
+  "name": "com.videograbber.host",
+  "description": "Video Grabber: inicia el ayudante de descargas bajo demanda",
+  "path": "C:\\Users\\Leonidas\\Desktop\\Dispositivos\\extencion\\vg\\helper\\host.bat",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://cajjfjghiciiednkohhfkmkleecjgoej/"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "Video Grabber",
+  "version": "5.0.0",
+  "description": "Detecta videos en la página y los descarga tal cual están publicados, sin recomprimir.",
+  "permissions": [
+    "webRequest",
+    "downloads",
+    "storage",
+    "tabs",
+    "declarativeNetRequest",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Video Grabber",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArqxohr5nmuHBqQrVSlrAso9fsfMcNvntofnFEMqYQj0eHsdG8+q7mfSZgL/R8eikFfc02t5JdabC+UDaji8dDFI6Hngp7paud/suvx7UZHNTH/vt46Dqtr1jXWi0wMVbGs7YFxbaIej6GeFRFC4XULuvbBvF+1YYXPxCiNrRhoxm8TEPTW8Mw35I3Axr2ZnvhYRklC/h4M5EnkMUT1uD4e2dV88dAUjxwJ5rJlVQLZt6zSD9zWTOmkwWmfiLF4uuWWeqVCDMctQ43485u+FwhrpPagA4gZHOjq+zl7TD2qJHNR4nNLB5kob6uWRH16TJUsWJfFpvmZmOGmP3PAxaSwIDAQAB"
+}
